@@ -1,11 +1,10 @@
 .swarm-canvas {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   width: 100%;
   height: 100%;
-  cursor: crosshair;
-  touch-action: none;
+  pointer-events: none; /* the footer listens, so its links stay clickable */
   /* bugs/rings render at full contrast against whatever's behind them,
      instead of blending into a similarly-colored background */
   mix-blend-mode: difference;
@@ -18,7 +17,6 @@
    every click and the crosshair cursor through to the canvas underneath. */
 .swarm-canvas--highlight {
   display: none;
-  pointer-events: none;
   mix-blend-mode: normal;
 }
 
@@ -30,7 +28,7 @@
 .swarm-ripples {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
   overflow: hidden;
 }
@@ -61,7 +59,7 @@
   right: 0;
   bottom: 0;
   height: var(--wake-zone-height);
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
   overflow: hidden;
 }

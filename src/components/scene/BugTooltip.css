@@ -14,7 +14,7 @@
   --tooltip-width: 230px;
 
   /* colors — two fixed looks, flipped at dawn and dusk (hours are set by
-     DAY_STARTS / NIGHT_STARTS in src/App.jsx). They don't fade through grey
+     DAY_STARTS / NIGHT_STARTS in src/components/footer/Footer.jsx). They don't fade through grey
      in between: grey text on grey glass is unreadable. */
   --tooltip-night-text: #ffffff;
   --tooltip-night-card-bg: rgba(0, 0, 0, 0.42);   /* dark glass under white text */
@@ -43,7 +43,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 3; /* above the canvas */
+  z-index: 7; /* above the canvas and grain */
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--tooltip-fade) ease;
@@ -53,7 +53,7 @@
   opacity: 1;
 }
 
-/* the look in use right now (night is the default; App.jsx sets data-daylight) */
+/* the look in use right now (night is the default; Footer.jsx sets data-daylight) */
 .bug-tooltip {
   --tooltip-text: var(--tooltip-night-text);
   --tooltip-card-bg: var(--tooltip-night-card-bg);

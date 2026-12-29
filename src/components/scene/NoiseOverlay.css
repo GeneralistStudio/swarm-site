@@ -1,7 +1,7 @@
 .noise-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 12; /* above the sky/grass/stars/glow, below the globe (15) and UI (16+) */
+  z-index: 6; /* over the whole footer scene */
   pointer-events: none;
   opacity: 0.15;
   mix-blend-mode: overlay;

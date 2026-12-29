@@ -1,9 +1,9 @@
+'use client';
+
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { latLonToVector3 } from './geo';
-import { TERRITORY_CLUSTERS } from '../../data/placeholderLocationData';
 import Continents from './Continents';
 import { createCloudCanvas, drawCloud } from './diseaseCloud';
 import { TIMELINE } from '../../data/diseaseHotspots';
@@ -74,74 +74,6 @@ function DiseaseCloud({ year }) {
     <mesh renderOrder={1}>
       <sphereGeometry args={[RADIUS * 1.001, 48, 48]} />
       <meshBasicMaterial map={texture} transparent depthTest={false} depthWrite={false} toneMapped={false} />
-    </mesh>
-  );
-}
-
-function TerritoryDots({ year }) {
-  const visible = useMemo(() => {
-    return TERRITORY_CLUSTERS.filter((c) => year >= c.bornYear).map((c) => {
-      const age = Math.min(1, (year - c.bornYear) / (75 * c.growth));
-      return { ...c, intensity: age };
-    });
-  }, [year]);
-
-  return (
-    <group>
-      {visible.map((c, i) => {
-        const pos = latLonToVector3(c.lat, c.lon, RADIUS * 1.01);
-        const scale = 0.015 + c.intensity * 0.02;
-        return (
-          <mesh key={i} position={pos} renderOrder={2}>
-            <sphereGeometry args={[scale, 8, 8]} />
-            <meshBasicMaterial color="#7ed957" transparent opacity={0.35 + c.intensity * 0.5} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
-function SelectedMarker({ lat, lon }) {
-  if (lat == null || lon == null) return null;
-  const pos = latLonToVector3(lat, lon, RADIUS * 1.02);
-  return (
-    // transparent + renderOrder: drawn after the cloud so the cloud doesn't tint it
-    <mesh position={pos} renderOrder={3}>
-      <sphereGeometry args={[0.02, 12, 12]} />
-      <meshBasicMaterial color="#111111" transparent />
-    </mesh>
-  );
-}
-
-function InteractionSphere({ onSelect }) {
-  const { camera, raycaster, pointer } = useThree();
-  const meshRef = useRef();
-
-  function handlePointerUp(e) {
-    if (!onSelect) return;
-    // only treat as a "pick" if it wasn't a drag (OrbitControls handles drag)
-    if (e.delta > 4) return;
-    raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObject(meshRef.current)[0];
-    if (hit) {
-      // intersectObject returns the hit point in world space, but the mesh
-      // sits inside AutoRotateGroup — convert back to the mesh's local
-      // (pre-rotation) space so the lat/lon matches latLonToVector3's frame
-      // (which is what TerritoryDots/SelectedMarker place points in),
-      // instead of drifting further off with every degree of auto-rotation.
-      const p = meshRef.current.worldToLocal(hit.point.clone()).normalize();
-      const lat = 90 - (Math.acos(p.y) * 180) / Math.PI;
-      let lon = (Math.atan2(p.z, -p.x) * 180) / Math.PI - 180;
-      if (lon < -180) lon += 360;
-      onSelect({ lat, lon });
-    }
-  }
-
-  return (
-    <mesh ref={meshRef} onPointerUp={handlePointerUp}>
-      <sphereGeometry args={[RADIUS, 32, 32]} />
-      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
   );
 }
@@ -407,16 +339,12 @@ function CityMarkers({ cities, selectedLabel, onSelectCity, onHoverCity, holdRef
 export default function Globe3D({
   interactive = true,
   autoRotate = true,
-  year = 2025,
-  selected = null,
-  onSelect,
   className,
   paused = false,
   cloud = false, // draw the disease cloud
   cloudYear = TIMELINE.today, // …as it looks in this year
-  dots = true, // the green "mosquito territory" dots (they follow `year`)
   filled = true, // false = see-through, outline only
-  cities = null, // a list of places to show as clickable dots (replaces click-anywhere)
+  cities = null, // a list of places to show as clickable dots
   selectedCity = null, // the label of the one that's selected
   onSelectCity, // called with the city that was clicked
   onHoverCity, // called as the pointer moves over a city — (city, clientX, clientY) — and with null when it leaves
@@ -441,9 +369,6 @@ export default function Globe3D({
           <AutoRotateGroup enabled={autoRotate} focus={focus} draggable={interactive && !!cities} holdRef={holdSpin}>
             <GlobeSurface filled={filled} />
             {cloud && <DiseaseCloud year={cloudYear} />}
-            {dots && <TerritoryDots year={year} />}
-            <SelectedMarker lat={selected?.lat} lon={selected?.lon} />
-            {interactive && !cities && <InteractionSphere onSelect={onSelect} />}
             {cities && (
               <CityMarkers
                 cities={cities}
@@ -455,14 +380,6 @@ export default function Globe3D({
             )}
           </AutoRotateGroup>
         </Suspense>
-        {interactive && !cities && (
-          <OrbitControls
-            enablePan={false}
-            enableZoom={false}
-            minPolarAngle={Math.PI / 4}
-            maxPolarAngle={(3 * Math.PI) / 4}
-          />
-        )}
       </Canvas>
     </div>
   );

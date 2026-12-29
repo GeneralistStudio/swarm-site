@@ -1,8 +1,7 @@
-# Swarm® — structural scaffold
+# Swarm®
 
-React + Vite. Globe is real 3D (`three` / `@react-three/fiber` / `@react-three/drei`).
-Location data, time-of-day math, and swarm tuning all read from a placeholder data
-layer so a real backend can be dropped in without touching components.
+Next.js (App Router), exported as static files for Vercel. Plain CSS, no UI or
+animation libraries. The 3D globe is `three` / `@react-three/fiber`.
 
 ## Run it
 
@@ -11,28 +10,60 @@ npm install
 npm run dev
 ```
 
+`npm run build` writes the finished site to `out/`. `npm run lint` checks the code.
+
+## Changing the words and pictures
+
+| To change…                              | Edit this file        |
+| --------------------------------------- | --------------------- |
+| Anything written on the home page, including the "See Why +" popup | `src/content/home.js` |
+| Menu links, footer columns, "Site by"   | `src/content/site.js` |
+
+**Pictures:** put the file in `public/` (say `public/home/hero.jpg`) and set the
+matching `image: ''` in `src/content/home.js` to `'/home/hero.jpg'`. Until then
+an outlined placeholder holds its place. Export pictures at about twice the size
+they're shown, as `.webp` or `.jpg`: nothing resizes them for you.
+
+A footer link with an empty `href` shows as plain text until you give it one.
+
+**"Coming soon":** Shop (in the menu), "See the Research" and "Read More" have no
+page yet, so they show a tooltip and go nowhere. Footer links without an
+address get the "not allowed" cursor too. To make Shop real, replace
+`soon: true` with `path: '/shop'` in `src/content/site.js` and add
+`src/app/shop/page.jsx`. For the others, swap `<ComingSoon>` for a link in
+`src/app/page.jsx` (and in `StatPopup.jsx` for the one in the popup).
+
 ## Changing the look (no JavaScript needed)
 
-Every piece of UI keeps its look in its own `.css` file, and each of those starts
-with a **"DESIGN KNOBS"** block — plain-English variables for position, size, colors,
-fonts and animation timing. Change a value, save, and the site updates.
+Most pieces keep their look in their own `.css` file, starting with a
+**"DESIGN KNOBS"** block: plain-English variables for position, size, colors and
+timing. Change a value, save, and the site updates.
 
 | To change…                                        | Edit this file                          |
 | ------------------------------------------------- | --------------------------------------- |
-| The hamburger menu (width, colors, fonts, speed, background blur) | `src/components/menu/SiteMenu.css` |
-| Menu link names / order / the Terms + Privacy row | `src/siteConfig.js`                     |
-| The "i" button + Data panel (slide-in, globe)     | `src/components/info/InfoPanel.css`     |
+| Site-wide colors, the YELLOW, the button colors (rest and hover), side margins, content width, and the ONE LOOK every box shares (menu, email box, popup, Data panel: white, outline, blur, corners, the hover square on buttons) | `:root` in `src/app/globals.css` |
+| Home page: space between sections, the sticky list's width / position / grey | `.home` knobs in `src/app/home.css` |
+| The menu at the top (size, speed, how white it is open, the wash and blur behind it, the grey of "Shop") | `src/components/layout/SiteNav.css` |
+| The "See Why +" popup (width, colors, how blurry the page gets behind it, how fast it opens and closes) | `src/components/home/StatPopup.css` |
+| The "coming soon" tooltip: its look; how far it sits from the mouse and how long a tap shows it | `src/components/ui/ComingSoon.css`; top of `ComingSoon.jsx` |
+| The email box (width, where it sits)              | `src/components/layout/SignupBox.css` |
+| The footer (height, wordmark size, line color, the sky before the scene loads) | `src/components/footer/Footer.css` |
+| Whether the footer sky follows the real time of day, when its text flips dark / light, and how early the scene starts loading | top of `src/components/footer/Footer.jsx` (`FOLLOW_CLOCK`, `DESIGN_HOUR`, `DAY_STARTS`, `NIGHT_STARTS`, `LOAD_AHEAD`) |
+| The sky's daytime colors, and where they sit      | `DAY_SKY`, `SKY_STOPS` in `src/hooks/useTimeOfDay.js` |
+| The footer reveal (the page slides up off the footer): the page's rounded bottom edge and shadow; the footer's height | `body > main` in `src/app/globals.css`; `--footer-height` at the top of `src/components/footer/Footer.css` |
+| Load-in for text, pictures, frames and the menu/email boxes (rises, fades and un-blurs as it comes into view): distance, blur, duration; the gap between pieces | top of `src/components/layout/TextReveal.css`; `STAGGER_MS` in `TextReveal.jsx` |
+| Smooth scrolling (Lenis, set up as on atmos.earth): how fast the page catches up | `LERP` at the top of `src/components/layout/SmoothScroll.jsx` |
+| The push-around lotion in the Moisturizing Lotion frame (ported from experiments/goo): colours, finger size, runniness, settle time, grid detail | top of `src/components/home/goo.js` |
+| The soft moving noise in the footer sky: on/off, strength, patch size, drift speed, how much the pointer stirs it | top of `src/components/scene/SkyNoise.jsx` |
+| The grass (height of each layer, how much the tiles overlap) | top of `src/components/scene/GrassLayers.jsx` |
+| The Data panel (slide-in from the left, globe)    | `src/components/info/InfoPanel.css`     |
 | The disease tooltip beside the swarm circle       | `src/components/scene/BugTooltip.css`   |
-| The intro timeline's playback: how long it takes to sweep today → 2100, the pauses at each end, how fast it rewinds, how often the green is redrawn | `FORWARD_MS`, `HOLD_END_MS`, `REWIND_MS`, `HOLD_START_MS`, `UPDATE_EVERY_MS` at the top of `src/components/globe/TimelineScrubber.jsx` |
-| The intro's "Share location" card + its "or click a city" line (width, type, the red "not shared" line) | `.share-location` knobs at the top of `src/components/globe/GlobeIntro.css` (the words are in `ShareLocation.jsx`) |
-| The name tag that follows the pointer over a city on the intro globe | `--intro-label-*` knobs in `src/components/globe/IntroGlobe.css` |
 | The Data panel's "Location" section — its look (type, bars, spacing) | `src/components/info/LocationFacts.css` |
 | …what it says: how temperature shifts with the year (warming path), the words for "Low / High…" populations, how regions are named | top of `src/data/locationFacts.js` |
 | …each city's region and normal climate (average, summer/winter swing, day/night swing) | `src/data/cities.js` |
-| When the tooltip flips between its light and dark looks (it snaps at dawn/dusk instead of fading through grey) | `DAY_STARTS` / `NIGHT_STARTS` in `src/App.jsx`; the two looks are the `--tooltip-day-*` / `--tooltip-night-*` knobs in `BugTooltip.css` |
 | The swarm circle (color, size) and the yellow highlight on diseased bugs — its yellow on a dark sky vs a pale sky, the glow, the thin outline, and how bright the sky must be before the pale look takes over | top of `src/components/scene/SwarmCanvas.jsx` (`RING_*`, `HIGHLIGHT_*`, `PALE_SKY_*`) |
 | The mosquitoes' color (`'auto'` = white in the dark, dark in the light, with the grey chosen from the sky at dawn/dusk — or a fixed color), how solid each kind is, how fast the shade eases, and how many bugs a moving mouse can spawn per frame | `BUG_COLOR`, `BUG_ALPHA`, `BUG_SHADE_EASE_MS`, `MAX_SPAWNS_PER_FRAME` at the top of `src/components/scene/SwarmCanvas.jsx` (the "pick the grey" maths: `bugContrast.js`) |
-| The click ("bug spray") ripple — one soft ring that blurs and bends what's behind it. `RIPPLE_STYLE`: `'soft'` (default) or `'line'` (the original thin red circle); add `?ripple=line` to the page address to compare. Chrome/Edge bend what's behind the ring; Safari and Firefox get the same ring as blur + soft light/shade | `RIPPLE_STYLE`, `RIPPLE_SIZE` (how far it spreads, × the spray radius), `RIPPLE_RING_WIDTH`, `RIPPLE_BLUR`, `RIPPLE_WARP`, `RIPPLE_SHINE`, `RIPPLE_SHINE_BLUR`, `RIPPLE_SLOTS` at the top of `src/components/scene/softRipple.js` |
+| The click ("bug spray") ripple — it displaces the sky's noise. `RIPPLE_STYLE`: `'sky'` (default), `'soft'` (the earlier blurred ring, also used if the sky can't draw) or `'line'`; add `?ripple=soft` to the page address to compare | `SPRAY_MS`, `SPRAY_SIZE`, `SPRAY_DEPTH`, `SPRAY_WIDTH`, `SPRAY_RAGGED` at the top of `src/components/scene/SkyNoise.jsx`; `RIPPLE_STYLE` in `softRipple.js` |
 | The grass wake (**currently switched off** — set `GRASS_WAKE` to `true` to bring it back) — the grass swaying and settling behind the pointer as you move through it (a patch of simulated water that travels with the pointer; no circles). Chrome/Edge bend the blades; Safari and Firefox get a stronger light/shade version of the same wake instead, since they can't bend what's behind an element | `GRASS_WAKE` (on/off — it's off right now), how it's stirred (`WAKE_WIDTH`, `WAKE_DEPTH`) and how smooth that is (`POINTER_SMOOTHING_MS` — more = silkier, but the wake trails the pointer a little), the water (`WATER_SPEED`, `WATER_DAMPING` — lower = the grass settles faster), its look (`WATER_BEND`, `SWAY` — lower = more side-to-side, `WATER_SHINE`, `LIGHT_ANGLE`) and how hard it works (`WAKE_AREA`, `WATER_FPS` — 60 by default, drop to 30 to go lighter; it also backs off by itself if the browser struggles — and `WATER_CELL`) at the top of `src/components/scene/grassWake.js`; **how tall the strip of grass that reacts is** (`--wake-zone-height`, the sky above it is never touched) and how far down it the light/shade fades in (`--wake-shine-full-at`) in `src/components/scene/SwarmCanvas.css` |
 | Which diseases exist + how contagious each is     | `src/data/diseaseData.js` (`DISEASES`)  |
 | Where the disease cloud sits, and when (by year)  | `src/data/diseaseHotspots.js`           |
@@ -40,169 +71,76 @@ fonts and animation timing. Change a value, save, and the site updates.
 | The cloud's COLOR + strength                      | top of `src/components/globe/diseaseCloud.js` (`CLOUD_COLOR`) |
 | The Year + Time of day sliders' look (line, handle, type, the painted day) | `src/components/info/RangeSlider.css` |
 | How many mosquitoes / ticks there are (by place, year, hour) | `src/data/bugActivity.js` (the knobs at the top; the dawn/dusk curves are `mosquitoActivity` / `tickActivity`) |
-| How fast the sky changes color when the time changes | `--sky-transition` in `src/App.css` |
-| Page background, title size, content width        | `src/pages/Page.css`                    |
-| Product page layout                               | `src/pages/ProductPage.css`             |
-| Education page layout                             | `src/pages/EducationPage.css`           |
-| The footer at the bottom of every page            | `src/pages/PageFooter.css`              |
-| The swarm® logo font / ® mark                     | `src/components/brand/Wordmark.css`     |
-| Site-wide fonts, base colors, corner radii        | `src/index.css` (the `:root` block)     |
-| The YELLOW (location dot, slider handle, glowing bugs, selected city, intro glow) | `--yellow` in `src/index.css` |
 | The cities in the Data panel (names, places, bug pressure) | `src/data/cities.js`           |
 | How far the globe tips up/down to center a city (1 = dead center, 0 = turns left/right only) | `FOCUS_TILT` in `src/components/globe/Globe3D.jsx` |
 | The Data panel globe's motion: auto-spin speed, how long a flick coasts, the drag-vs-click threshold (it spins by default, stops when a city is picked, starts again on any drag) | `SPIN_SPEED`, `COAST_DECAY`, `MAX_COAST`, `DRAG_THRESHOLD_PX` in `src/components/globe/Globe3D.jsx` |
 | The location pill + its arrows (colors, size)     | `--info-tag-*` / `--info-arrow-*` knobs in `src/components/info/InfoPanel.css` |
+| The other pages: title size, content width, the sign-off line | `src/components/page/Page.css` |
 
-Page text lives in the matching `.jsx` file (`ProductPage.jsx` etc.) — it's HTML-style
-markup, so headings are `<h1>`, paragraphs `<p>`, and so on.
+Text on the other pages lives in their `page.jsx`.
+
+**The small mono labels** are Suisse Int'l Mono. It's a commercial font and this
+repository is public, so the file isn't in it: the site uses a copy installed on
+the viewer's computer, and otherwise the system's mono. To ship it, add your
+licensed web font to `public/fonts/` and point `@font-face 'Swarm Mono'` in
+`src/app/globals.css` at it.
 
 ## Structure
 
 ```
 src/
-  App.jsx                     the top level: which page is showing (from the URL),
-                               intro -> game phase, and the location
-  siteConfig.js               menu link labels + order
-
-  router/
-    useHashRoute.js           tiny router: the page is whatever follows the # in the URL
-                               (e.g. /#/product) — works on GitHub Pages as-is
-
-  pages/                      every page except Home
-    lazyPages.js              which page each address shows. Pages are loaded on demand
-                               (so Home doesn't download them up front), and fetched in
-                               the background once Home is idle so the menu feels instant
-    PageFrame.jsx / Page.css  shared frame: background, centered column, inner scrolling
-    ProductPage.jsx           product story: competitors, the Swarm package, features
-    EducationPage.jsx         the problem: territory map, stats, resources
-    CompanyPage.jsx           filler
-    TermsPage.jsx             filler
-    PrivacyPage.jsx           filler
-    PageFooter.jsx            "Enjoy the outdoors" + email signup + big wordmark
-
+  app/                      one folder per address; layout.jsx adds the menu,
+                            email box and footer to every page
+  content/                  the words and links
   components/
-    menu/SiteMenu.jsx         hamburger dropdown (top center)
-    info/InfoPanel.jsx        "i" button + slide-in Data panel (top left). Holds the
-                               Year + Time of day sliders (RangeSlider.jsx), then the
-                               "Location" section (LocationFacts.jsx: region, temperature,
-                               mosquito + tick population — they follow the place, the
-                               year and the time of day); the globe + location
-                               pill at the bottom is where you change city (click a
-                               dot, or the arrows) and the globe turns to face it.
-                               On short windows the empty room above the globe shrinks
-                               first, then the body scrolls
-    brand/Wordmark.jsx        the swarm® logo text
-    globe/
-      Globe3D.jsx             the 3D globe (r3f Canvas)
-      lazyGlobe.js            how the globe is loaded: three.js is two thirds of the site's
-                               code, so it downloads as its own file just AFTER the first
-                               screen draws (import { Globe3D } from here, inside <Suspense>)
-      GlobeIntro.jsx          first screen: wordmark, "Share location" button, legend, timeline
-      ShareLocation.jsx       the button + its states (waiting / not shared / try again)
-      IntroGlobe.jsx          the big globe on that first screen: city dots to click, a name
-                               tag on hover (the spin holds still while the pointer is on a dot)
-      TimelineScrubber.jsx    the little Today -> 2100 timeline: plays by itself on the intro
-                               screen (the green on the globe follows it); drag it or press the
-                               pause button to take over
-      diseaseCloud.js         draws the disease cloud for a given year (from data/diseaseHotspots.js)
-                                onto a flat map that Globe3D wraps around the sphere
-    scene/                    Home: sky, stars, grass, grain, and the swarm canvas
-      BugTooltip.jsx          the disease info card beside the circle (Data panel open)
-
-  hooks/
-    useTimeOfDay.js           local-hour -> sky/grass color interpolation (and SKY_STOPS,
-                                where the sky's five colors sit)
-    useSwarmConfig.js         location intensity -> bug population/behavior
-
-  data/
-    placeholderLocationData.js mosquito territory clusters, global stat curves — THE file to replace with
-                                real API calls later
-    cities.js                 the cities you can pick (intro globe + Data panel)
-    myLocation.js             "Share location": asks the browser where this device is and
-                                turns the answer into one more place, "Your location" —
-                                a dot on the globes + a stop for the panel's arrows. Used
-                                in the page only: never sent anywhere, never saved
-    locationFacts.js          what the panel's "Location" section shows for a place, year and
-                                hour: region, temperature (climate + season + time of day +
-                                warming), and mosquito / tick population as a 0–1 index + a word
-    bugActivity.js            turns place + year + hour into bug counts: mosquitoes vs
-                                ticks from the nearby disease hotspots, and each bug's
-                                time-of-day habits (with the research it's based on)
-    diseaseHotspots.js        where vector-borne disease concentrates, and in which
-                                years (the green cloud + the year slider's range).
-                                Placeholder rows — replace with real data next
-    diseaseData.js            disease library + which ones are active at a location.
-                                Random (but stable per place) for now; replace
-                                getRegionalDiseases() with real regional data next
+    layout/                 SiteNav (menu), SignupBox (email)
+    home/                   FeatureNav (the sticky list), Media (picture box),
+                            StatPopup ("See Why +")
+    ui/                     ComingSoon (the tooltip)
+    footer/                 Footer (text, links, "i"), FooterScene (what moves)
+    scene/                  sky, grass, grain, the swarm canvas, ripples
+    info/                   the Data panel
+    globe/                  the 3D globe (load it from lazyGlobe.js)
+    page/                   the frame shared by the pages other than Home
+  data/                     cities, bug + disease numbers (placeholders)
+  hooks/                    time of day, swarm settings
 ```
 
-## Keeping the site fast to load
+## Keeping it fast
 
-The first screen (sky, grass, wordmark, share-location button) is built from a small
-main file (~125 KB compressed). Everything heavy comes in behind it, in this
-order: the 3D globe (three.js, ~265 KB compressed, fades in), then — when the
-browser is idle — the other pages. The two rules that keep it that way:
+- **Nothing moves until you can see it.** The footer scene loads once the page
+  has finished and the browser is idle, so it's ready when you scroll to it, and
+  stands completely still while off screen. Keep new animation behind the same
+  `active` flag.
+- **The grass** is `src/assets/grass.svg`. Keep filters and blurs out of that
+  file (they're very slow to draw). The two soft layers are pre-blurred pictures:
+  after changing the artwork, run `node scripts/soft-grass.mjs`.
+- **Heavy things wait to be asked for.** The Data panel and three.js download
+  when you press "i". Import the globe from
+  `src/components/globe/lazyGlobe.js`, never straight from `Globe3D.jsx`.
+- **The home page's words are plain HTML.** Keep `'use client'` to the pieces
+  that react to the visitor.
+- **Blur is costly.** Each frosted box re-blurs what's behind it as it moves, so
+  add them sparingly and keep them small.
+- Add `?perf` to the address for a live frame meter.
 
-- Import the globe from `src/components/globe/lazyGlobe.js`, wrapped in
-  `<Suspense fallback={null}>` — never straight from `Globe3D.jsx`.
-- Add pages in `src/pages/lazyPages.js` (they're lazy-loaded there), not as
-  plain imports in `App.jsx`.
+## What's placeholder or not connected yet
 
-To see what the build weighs, run `npm run build` and look at the sizes it
-prints: the `index-….js` line should stay in the low hundreds of KB.
+- **The email box saves nothing.** It says thanks and stops there; it needs a
+  mailing service (`src/components/layout/SignupBox.jsx`).
+- Pictures, the "xyz" copy and the footnotes for ¹ and * on the home page.
+- Social, contact and credit links.
+- Bug and disease data, and the guesses made for "Your location" (region,
+  climate, bug pressure). The location itself is used in the page only: never
+  sent anywhere, never saved.
 
-### Keeping the animation light
+## Deploying
 
-The expensive things on a page like this are not JavaScript — they're the
-browser re-blurring, blending and re-drawing big areas of the screen every
-frame. Rules of thumb that keep it lean:
+**GitHub Pages (live):** every push to `main` runs `.github/workflows/deploy.yml`,
+which builds the site for https://generaliststudio.github.io/swarm-site/. Pages
+serves from a sub-folder, so point to files in `public/` with `asset()` from
+`src/content/asset.js`.
 
-- **Blur only what's visible.** The menu's progressive blur is six layers; each
-  is only as tall as its own band of the screen (a third of the page), not the
-  full page masked down. Same picture, ~60% less area to blur.
-- **Fewer, smaller layers.** The film grain is one layer that hops between six
-  positions (not six full-screen layers); the grass uses only as many tiles as
-  it needs to cover the screen plus one loop of scrolling.
-- **Nothing keeps running after it's invisible.** The intro's stars and glow are
-  removed from the page once they've faded out (`src/hooks/useLingering.js`).
-  Anything new that's only for one phase should do the same.
-- **No per-frame React updates.** Anything that changes every frame (a timer,
-  a drag) should write straight to the element it affects, not to app-wide
-  state that re-renders everything.
-- **Check before and after.** `?perf` on the address shows a live frame meter;
-  `document.getAnimations().length` in the browser console counts what's
-  running (about 4 on the main scene: 3 grass layers + the grain).
-
-### If the page stutters
-
-Add `?perf` to the address (e.g. `http://localhost:5173/swarm-site/?perf`) for a
-small live frame meter in the bottom-right corner: frames per second, the
-slowest recent frame, how many frames have hitched (taken over 50 ms), and how
-many of those were the site's own JavaScript freezing the browser. A big
-"worst" number at the moment you see a stutter — and whether "blocked" goes up
-with it — says where to look. (Behind the scenes: bugs share a few pre-built
-sprite shades instead of each making its own canvases, so moving the mouse
-never has to create graphics objects.)
-
-## What's placeholder on purpose
-
-- **Where "Your location" is** — it's the browser's real answer, but everything
-  we'd normally look up for a place is a guess made from its coordinates: the
-  region (`regionOf`), the climate (`climateFor`) and how heavy the bug pressure
-  is (`buildMyLocation`'s latitude formula). Swap for real regional data.
-- **Bug/disease data** (`TERRITORY_CLUSTERS`, `getGlobalStats`) — illustrative
-  numbers/geography, not sourced projections.
-- **Timezone** — for the cities it's a fixed offset in `cities.js`; for "Your
-  location" it's this device's own clock offset (right for the visitor, daylight
-  saving included).
-- **Globe surface** — a lat/lon graticule (grid lines), not traced continent
-  outlines. Visually close to the line-art look in the reference screenshots
-  but not the real geometry yet — swapping in real coastline data only
-  touches `Globe3D.jsx`.
-- **Colors/type/radii** — all pulled from CSS variables in `src/index.css`.
-  Structural pass only, per your note — untouched otherwise.
-
-## Deploy later
-
-Push to GitHub, then import the repo in Vercel — zero config needed for a
-Vite app. `npm run build` already verified clean.
+**Vercel:** import the GitHub repository and pick the branch; it detects Next.js
+with no further settings. Addresses ending in `.vercel.app` are hidden from
+search engines on purpose (`vercel.json`).

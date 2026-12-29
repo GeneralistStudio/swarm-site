@@ -208,7 +208,7 @@
 /* already on today — nothing to reset */
 .range-slider__reset:disabled {
   opacity: 0.35;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 /* more than one in a row: a gap between them */

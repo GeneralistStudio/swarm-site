@@ -1,9 +1,14 @@
+'use client';
+
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Globe3D } from '../globe/lazyGlobe';
 import RangeSlider from './RangeSlider';
 import LocationFacts from './LocationFacts';
+import ShareLocation from './ShareLocation';
+import { MY_LOCATION_LABEL } from '../../data/myLocation';
 import { TIMELINE } from '../../data/diseaseHotspots';
 import './InfoPanel.css';
+import CloseButton from '../ui/CloseButton';
 
 function InfoIcon({ className }) {
   return (
@@ -32,32 +37,20 @@ function ChevronIcon({ direction }) {
   );
 }
 
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-// The "i" button (top-left) and the Data panel it slides open. The body has
-// two sections — Controls (the Year and Time-of-day sliders) and Location
-// (region, temperature, mosquito + tick population for the selected place; see
-// LocationFacts.jsx). At the bottom: the globe + the location pill, which is
-// where you change place. You pick from a short list of cities
-// (src/data/cities.js) — click a dot on the globe, or use the arrows either
-// side of the label — and the globe turns to face the one you choose.
-// Look/animation: InfoPanel.css.
-// `open` / `onOpenChange` are controlled by App, because the swarm canvas also
-// needs to know whether the panel is open (it shows the circle + tooltip). The
-// same goes for the Year and Time-of-day sliders: App owns their values, since
-// the swarm (how many bugs, and which kind) and the sky both follow them.
+// The Data panel, sliding in from the left when you press the "i" in the
+// footer. Controls (the Year and Time-of-day sliders), Location (region,
+// temperature, mosquito + tick population; see LocationFacts.jsx), and at the
+// bottom the globe + location pill, which is where you change place: click a
+// dot on the globe or use the arrows. Look/animation: InfoPanel.css.
+// The footer owns `open` and the slider values, since the swarm and the sky
+// follow them too.
 export default function InfoPanel({
   cities, // the places to pick from: the cities, plus "Your location" if it was shared
   open,
-  onOpenChange,
+  onClose,
   location,
   onSelectLocation,
+  onShareLocation,
   year,
   onYearChange,
   hour, // the time being shown (the slider's value, or the live clock)
@@ -68,8 +61,7 @@ export default function InfoPanel({
 }) {
   // the globe only renders while the panel is on screen (see handleTransitionEnd)
   const [globeRunning, setGlobeRunning] = useState(open);
-  const buttonRef = useRef(null);
-  const closeRef = useRef(null);
+  const panelRef = useRef(null);
 
   // which place we're on, and stepping to the one before / after it
   const cityIndex = cities.findIndex((city) => city.label === location?.label);
@@ -77,14 +69,6 @@ export default function InfoPanel({
   function stepCity(direction) {
     const next = cityIndex === -1 ? (direction > 0 ? 0 : cities.length - 1) : (cityIndex + direction + cities.length) % cities.length;
     onSelectLocation(cities[next]);
-  }
-
-  function openPanel() {
-    onOpenChange(true);
-    setGlobeRunning(true);
-  }
-  function closePanel() {
-    onOpenChange(false);
   }
 
   // stop the (hidden) globe only once the slide-out has actually finished,
@@ -95,43 +79,32 @@ export default function InfoPanel({
     }
   }
 
-  // Escape closes the panel; focus moves into/out of it for keyboard users
+  // start the globe whenever the panel opens
+  if (open && !globeRunning) setGlobeRunning(true);
+
+  // Escape closes the panel; focus moves into it for keyboard users
+  const closeHandler = useRef(onClose);
   useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        onOpenChange(false);
-        buttonRef.current?.focus();
-      }
-    };
+    closeHandler.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return undefined;
+    // focus the panel, not the ×, so the × isn't ringed until you Tab to it
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (e) => e.key === 'Escape' && closeHandler.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onOpenChange]);
+  }, [open]);
 
   return (
-    <div className="info" data-open={open} data-swarm-ignore>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="info__button"
-        aria-label="Open data panel"
-        aria-expanded={open}
-        tabIndex={open ? -1 : 0}
-        onClick={openPanel}
-      >
-        <InfoIcon />
-      </button>
-
-      <aside className="info__panel" aria-label="Data" onTransitionEnd={handleTransitionEnd}>
+    <div className="info ui-mono" data-open={open}>
+      <aside ref={panelRef} tabIndex={-1} className="info__panel" aria-label="Data" onTransitionEnd={handleTransitionEnd}>
         <header className="info__header">
           <h2 className="info__title">
             <InfoIcon className="info__title-icon" />
             Data
           </h2>
-          <button ref={closeRef} type="button" className="info__close" aria-label="Close data panel" onClick={closePanel}>
-            <CloseIcon />
-          </button>
+          <CloseButton aria-label="Close data panel" onClick={onClose} />
         </header>
 
         <div className="info__body">
@@ -185,7 +158,6 @@ export default function InfoPanel({
                 autoRotate
                 cloud
                 cloudYear={year}
-                dots={false}
                 filled={false}
                 cities={cities}
                 selectedCity={location?.label}
@@ -195,6 +167,11 @@ export default function InfoPanel({
               />
             </Suspense>
           </div>
+
+          {/* offered until you've shared; then "Your location" is one of the places */}
+          {!cities.some((city) => city.label === MY_LOCATION_LABEL) && (
+            <ShareLocation onShare={onShareLocation} />
+          )}
 
           {/* the location pill, with an arrow either side to step through the cities */}
           <div className="info__picker">
