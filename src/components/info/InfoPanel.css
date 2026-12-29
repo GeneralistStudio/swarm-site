@@ -1,6 +1,6 @@
 /* ============================================================
-   DATA PANEL — the "i" button (top-left) and the panel that slides
-   in from the left when you click it.
+   DATA PANEL — slides in from the left when you press the "i"
+   button in the footer.
 
    ▶ TO RESTYLE IT: change the values in the "DESIGN KNOBS" block
      below. Save, and the site updates. Everything further down just
@@ -12,21 +12,19 @@
   /* ---------- DESIGN KNOBS ---------- */
 
   /* position & size */
-  --info-top: 16px;             /* gap from the top of the screen (button + panel) */
+  --info-top: 16px;             /* gap from the top of the screen */
   --info-left: 16px;            /* gap from the left edge */
   --info-bottom: 16px;          /* gap from the bottom edge (panel) */
   --info-width: 340px;          /* panel width */
   --info-padding: 20px;         /* space inside the panel edges */
-  --info-radius: 12px;          /* corner roundness (panel + button) */
-  --info-button-size: 36px;     /* the closed "i" button */
+  --info-radius: var(--radius-lg);   /* corner roundness (shared: globals.css) */
 
   /* colors */
-  --info-bg: rgba(244, 244, 236, 0.55);   /* panel + button background */
+  --info-bg: var(--frost-bg);             /* panel background (shared: globals.css) */
   --info-text: #1b1c1a;
-  --info-border: rgba(27, 28, 26, 0.1);
+  --info-border: var(--frost-border);
   --info-divider: rgba(27, 28, 26, 0.2);  /* the line under the title */
-  --info-blur: 16px;                      /* frosted-glass blur */
-  --info-hover-bg: rgba(27, 28, 26, 0.06);
+  --info-blur: var(--frost-blur);         /* frosted-glass blur */
 
   /* typography */
   --info-title-font: var(--font-alte);
@@ -62,50 +60,13 @@
   display: contents; /* this wrapper is only here to share the knobs above */
 }
 
-/* ---------- the "i" button ---------- */
-.info__button {
-  position: fixed;
-  top: var(--info-top);
-  left: var(--info-left);
-  z-index: 34;
-  display: grid;
-  place-items: center;
-  width: var(--info-button-size);
-  height: var(--info-button-size);
-  padding: 0;
-  color: var(--info-text);
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
-  border-radius: calc(var(--info-radius) - 2px);
-  -webkit-backdrop-filter: blur(var(--info-blur));
-  backdrop-filter: blur(var(--info-blur));
-  cursor: pointer;
-  animation: info-in 600ms var(--info-ease) both;
-  transition:
-    opacity calc(var(--info-duration) / 2) ease,
-    background-color 0.2s ease;
-}
-.info__button:hover {
-  background: var(--info-hover-bg);
-}
-/* while the panel is open, its own header shows the icon instead */
-.info[data-open='true'] .info__button {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes info-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: none; }
-}
-
 /* ---------- the panel ---------- */
 .info__panel {
   position: fixed;
   top: var(--info-top);
   left: var(--info-left);
   bottom: var(--info-bottom);
-  z-index: 36;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   width: min(var(--info-width), calc(100vw - var(--info-left) * 2));
@@ -132,6 +93,16 @@
     transform var(--info-duration) var(--info-ease),
     visibility 0s;
 }
+/* so it slides in the very first time too, when it has only just been added */
+@starting-style {
+  .info[data-open='true'] .info__panel {
+    transform: translateX(calc(-100% - var(--info-left) - 8px));
+  }
+}
+
+.info__panel:focus {
+  outline: none;
+}
 
 /* ---------- header: (i) Data ............ ✕ ---------- */
 .info__header {
@@ -151,23 +122,6 @@
   font-weight: 400;
   text-transform: none;
 }
-.info__close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  color: inherit;
-  background: none;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-.info__close:hover {
-  background: var(--info-hover-bg);
-}
-
 /* ---------- the middle: the sections (Controls, Location …) ---------- */
 /* Takes the room between the header and the globe. If there isn't enough, the
    globe area gives up some of its empty headroom first (see .info__globe-area);
@@ -300,5 +254,43 @@
   .info {
     --info-duration: 1ms;
   }
-  .info__button { animation: none; }
 }
+
+/* ---------- share location (sits just above the location pill) ---------- */
+.info__share {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--info-padding) + var(--info-arrow-size) + 6px);
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.info__share button {
+  padding: 6px 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--button-text);
+  background: var(--button-bg);
+  border: none;
+  border-radius: var(--info-tag-radius);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) {
+  .info__share button:hover {
+    background: var(--button-hover-bg);
+  }
+}
+.info__share span:empty {
+  display: none;
+}
+.info__share span {
+  order: -1; /* the "not shared" message reads above the button */
+}
+

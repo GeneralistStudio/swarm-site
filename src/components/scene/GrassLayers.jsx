@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { interpolateKeyframes, invertHex } from '../../hooks/useTimeOfDay';
-import { useViewportSize } from '../../hooks/useViewportSize';
-import grassUrl from '../../assets/grass.svg';
+import grass from '../../assets/grass.svg';
+// the same artwork with the blur already in it (made by scripts/soft-grass.mjs)
+import grassBack from '../../assets/grass-back.webp';
+import grassFront from '../../assets/grass-front.webp';
 import './GrassLayers.css';
 
 const ASPECT_RATIO = 2181 / 483;
@@ -15,8 +17,6 @@ const OVERLAP = 0.14;
 // off-screen (rather than just cropping the container) keeps the actual
 // blade silhouette as the only thing visible near the bottom edge.
 const SINK = 0.26;
-// Extra blur stacked on the intro phase on top of each layer's own base blur.
-const EXTRA_BLUR = 4;
 
 // Day colors are the given design values; night is each day color's exact
 // RGB inversion (see invertHex), and the two crossfade smoothly through the
@@ -34,7 +34,9 @@ function dayNightKeyframes(day) {
   ];
 }
 
-// Back/front are both blurred (soft, like a shallow depth of field), mid
+// `height` is each layer's share of the footer's height.
+// Back/front are both soft (like a shallow depth of field; their pictures are
+// pre-blurred), mid
 // stays sharp as the in-focus layer — the three read as distinct colors
 // (not just distinct opacities), each crossfading on the same local-hour
 // clock the sky uses. Purely CSS-driven (scroll animation + color/filter
@@ -43,37 +45,36 @@ function dayNightKeyframes(day) {
 const LAYERS = [
   {
     key: 'back',
-    heightVh: 20,
+    height: 0.18,
     speed: 16,
-    blur: 4,
+    image: grassBack.src,
     keyframes: dayNightKeyframes('#acd281'),
   },
   {
     key: 'mid',
-    heightVh: 27,
+    height: 0.25,
     speed: 28,
-    blur: 0,
+    image: grass.src, // the vector artwork itself: crisp at any size
     blend: 'color-burn',
     keyframes: dayNightKeyframes('#315b00'),
   },
   {
     key: 'front',
-    heightVh: 37,
+    height: 0.34,
     speed: 42,
-    blur: 3,
+    image: grassFront.src,
     keyframes: dayNightKeyframes('#6fa84a'),
   },
 ];
 
-export default function GrassLayers({ hour, blurred = false }) {
-  const { width, height } = useViewportSize();
+export default function GrassLayers({ hour, width, height }) {
 
   // One tile's rendered pixel width is derived from the layer's own height
   // (so it never distorts), then tiles are stepped across the viewport with
   // deliberate overlap and enough of a buffer to survive the scroll loop.
   const layers = useMemo(() => {
     return LAYERS.map((layer) => {
-      const heightPx = (layer.heightVh / 100) * height;
+      const heightPx = layer.height * height;
       const tileWidth = heightPx * ASPECT_RATIO;
       const step = tileWidth * (1 - OVERLAP);
       // How many tiles are needed? The layer slides left by exactly one `step`
@@ -93,7 +94,6 @@ export default function GrassLayers({ hour, blurred = false }) {
     <div className="grass-layers" aria-hidden="true">
       {layers.map((layer) => {
         const [color] = interpolateKeyframes(hour, layer.keyframes);
-        const totalBlur = layer.blur + (blurred ? EXTRA_BLUR : 0);
         return (
           <div
             key={layer.key}
@@ -103,9 +103,6 @@ export default function GrassLayers({ hour, blurred = false }) {
               bottom: -layer.heightPx * SINK,
               '--grass-step': `${layer.step}px`,
               animationDuration: `${layer.duration}s`,
-              // filter:none (not blur(0px)) so the sharp mid layer doesn't
-              // get promoted to its own filter-compositing layer for nothing
-              filter: totalBlur > 0 ? `blur(${totalBlur}px)` : 'none',
               // the blend mode lives here (on the whole layer), not on each
               // tile — isolation:isolate makes the tiles composite together
               // normally first (so their deliberate overlap is invisible,
@@ -124,8 +121,8 @@ export default function GrassLayers({ hour, blurred = false }) {
                 style={{
                   left,
                   width: layer.tileWidth,
-                  maskImage: `url(${grassUrl})`,
-                  WebkitMaskImage: `url(${grassUrl})`,
+                  maskImage: `url(${layer.image})`,
+                  WebkitMaskImage: `url(${layer.image})`,
                   backgroundColor: color,
                 }}
               />

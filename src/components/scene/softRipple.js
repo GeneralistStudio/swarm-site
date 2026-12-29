@@ -1,6 +1,8 @@
 // ---------------------------------------------------------------------------
 // SOFT RIPPLE — what a click ("bug spray") looks like
 // ---------------------------------------------------------------------------
+// Normally ('sky') the sky's noise makes the ripple itself (SkyNoise.jsx) and
+// this file is only the stand-in for when that can't draw. Below is 'soft'.
 // A click sends out one soft ring that blurs and bends whatever is behind it
 // (the sky, the grass), the way a stone dropped in water bends the pond
 // bottom. Idea borrowed from the globe on afterdarktour.nike.com, where the
@@ -19,12 +21,13 @@
 // ---------------------------------------------------------------------------
 
 // ---- DESIGN KNOBS ---------------------------------------------------------
-// 'soft' = a blurred, bending ring (this file) · 'line' = the original thin red circle.
-// To compare them without editing code, add ?ripple=line (or soft) to the page address,
-// e.g. http://localhost:5173/swarm-site/?ripple=line
-const RIPPLE_STYLES = ['soft', 'line'];
+// 'sky' = displaces the sky noise (SkyNoise.jsx) · 'soft' = a blurred, bending ring
+// (this file) · 'line' = the original thin red circle.
+// To compare them without editing code, add ?ripple=soft (or line) to the page address,
+// e.g. http://localhost:5173/?ripple=soft
+const RIPPLE_STYLES = ['sky', 'soft', 'line'];
 const fromAddress = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('ripple');
-export const RIPPLE_STYLE = RIPPLE_STYLES.includes(fromAddress) ? fromAddress : 'soft';
+export const RIPPLE_STYLE = RIPPLE_STYLES.includes(fromAddress) ? fromAddress : 'sky';
 const RIPPLE_DURATION = 1500; // ms from click to gone
 const RIPPLE_SIZE = 1.15; // how far it spreads, as a multiple of the spray radius
 const RIPPLE_RING_WIDTH = 0.16; // how thick the ring is, as a share of its radius (0.08 = thin line … 0.25 = wide band)

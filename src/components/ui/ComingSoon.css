@@ -1,0 +1,42 @@
+/* ============================================================
+   "COMING SOON" — the tooltip on things that aren't ready yet.
+   The look is the Figma "Menu Open" frame's, at the size of the
+   site's other small mono text. How it follows the mouse is set at
+   the top of ComingSoon.jsx.
+   ▶ TO RESTYLE IT: change the values in the "DESIGN KNOBS" block.
+   ============================================================ */
+.soon__tip {
+  /* ---------- DESIGN KNOBS ---------- */
+  --soon-color: #777676;
+  --soon-fill: rgba(255, 255, 255, 0.92);
+  --soon-size: 11px;
+  --soon-radius: 6px;
+  /* ---------- END KNOBS ---------- */
+
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 2px 6px;
+  overflow: visible;
+  color: var(--soon-color);
+  background: var(--soon-fill);
+  border: 1px solid var(--frost-border);
+  border-radius: var(--soon-radius);
+  font-family: var(--font-body);
+  font-size: var(--soon-size);
+  font-weight: 400;
+  line-height: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* :where() so whatever class is passed in (e.g. .chip) styles it */
+:where(.soon) {
+  padding: 0;
+  background: none;
+  border: none;
+}

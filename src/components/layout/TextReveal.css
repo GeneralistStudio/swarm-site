@@ -1,0 +1,44 @@
+/* Content loads in: each piece rises a little, fading and un-blurring. TextReveal.jsx
+   marks each piece data-shown when it comes into view. The list below and
+   TEXT in TextReveal.jsx must match. */
+:root {
+  /* ---------- DESIGN KNOBS ---------- */
+  --reveal-rise: 14px;  /* how far it travels up */
+  --reveal-blur: 8px;   /* how blurry it starts */
+  --reveal-time: 0.8s;
+  /* ---------- END KNOBS ---------- */
+}
+
+/* skipped with reduced motion, and if scripts are off */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  :where(
+    main h1, main h2, main h3, main p, main .chip, .feature__read, .feature-nav li, .page li,
+    .footer__wordmark, .footer__legal > span, .footer__columns p, .footer__columns li,
+    main .media, .footer__info, .site-nav__card, .signup
+  ):where(:not([data-shown], dialog *)) {
+    opacity: 0;
+  }
+  /* if the script never arrives, show everything after a few seconds */
+  html:not([data-reveal-ready]) :where(main, .footer, .signup, .site-nav__card),
+  html:not([data-reveal-ready]) :where(main, .footer) * {
+    animation: reveal-failsafe 0s 5s forwards;
+  }
+
+  [data-shown] {
+    /* "backwards": once it has finished, nothing is left on the element */
+    animation: text-in var(--reveal-time) cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0s) backwards;
+  }
+}
+
+@keyframes text-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--reveal-rise);
+    filter: blur(var(--reveal-blur));
+  }
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+  }
+}

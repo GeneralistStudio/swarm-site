@@ -1,10 +1,12 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
-import mosquito1Url from '../../assets/mosquito1.svg';
-import mosquito2Url from '../../assets/mosquito2.svg';
-import mosquito3Url from '../../assets/mosquito3.svg';
-import tick1Url from '../../assets/tick1.svg';
-import tick2Url from '../../assets/tick2.svg';
-import tick3Url from '../../assets/tick3.svg';
+import mosquito1 from '../../assets/mosquito1.svg';
+import mosquito2 from '../../assets/mosquito2.svg';
+import mosquito3 from '../../assets/mosquito3.svg';
+import tick1 from '../../assets/tick1.svg';
+import tick2 from '../../assets/tick2.svg';
+import tick3 from '../../assets/tick3.svg';
 import BugTooltip from './BugTooltip';
 import { RIPPLE_STYLE, createRippleLayer } from './softRipple';
 import { createGrassWake } from './grassWake';
@@ -14,10 +16,10 @@ import { gradientForHour, hexToRgb } from '../../hooks/useTimeOfDay';
 import { bestBugGrey, greyHex, skyBrightness } from './bugContrast';
 import './SwarmCanvas.css';
 
-const MOSQUITO_URLS = [mosquito1Url, mosquito2Url, mosquito3Url];
+const MOSQUITO_URLS = [mosquito1.src, mosquito2.src, mosquito3.src];
 const FLAP_FRAME_MS = 90; // how long each of the 3 wing frames holds
 
-const TICK_URLS = [tick1Url, tick2Url, tick3Url];
+const TICK_URLS = [tick1.src, tick2.src, tick3.src];
 const TICK_FRAME_MS = 220; // slower cycle — legs crawling, not wings flapping
 const TICK_GRAVITY = 0.45; // per-frame downward accel while a fleeing tick is airborne
 
@@ -77,6 +79,17 @@ const TICK_HUE_STEPS = 4;
 // otherwise spawn a whole crowd at once); the rest follow over the next frames
 const MAX_SPAWNS_PER_FRAME = 3;
 
+// Sharpness of the bug canvas on high-density screens. It covers the whole
+// footer, so this is the main lever on how much there is to redraw each frame:
+// 2 = full retina sharpness, 1.5 = nearly as crisp for about half the pixels.
+const MAX_DPR = 1.5;
+
+// the small dot that follows the pointer (red just after a click)
+const CURSOR_DOT = false; // DESIGN KNOB
+
+// pointing at these doesn't spray or show the circle
+const UI_SELECTOR = 'a, button, input, label, form, [data-swarm-ignore]';
+
 // run something when the browser has nothing better to do
 const whenIdle = (fn) =>
   typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200);
@@ -122,7 +135,7 @@ function tintFrames(images, color, size, dpr) {
 // The tweak panel is gone (config now comes from useSwarmConfig, driven by
 // location data) but the simulation itself — wander / capture / swarm /
 // flee state machine — is unchanged so the feel stays identical.
-export default function SwarmCanvas({ config, location, infoOpen, hour }) {
+export default function SwarmCanvas({ config, location, infoOpen, hour, active }) {
   const canvasRef = useRef(null);
   const highlightRef = useRef(null); // the second canvas: yellow highlights, drawn without inverting
   const rippleLayerRef = useRef(null);
@@ -133,6 +146,10 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
   // Data panel open? -> show the circle + the info tooltip
   const infoRef = useRef(infoOpen);
   infoRef.current = infoOpen;
+
+  // is the footer on screen? The animation stops completely when it isn't
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   // what time it is at this place — decides which shade the bugs are drawn in
   const hourRef = useRef(hour);
@@ -153,17 +170,17 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
     const highlightCanvas = highlightRef.current;
     const hctx = highlightCanvas.getContext('2d');
     let W, H, DPR;
-    let raf;
+    let raf = 0;
     let running = true;
     let highlightOn = false; // is the highlight canvas showing (is anything lit)?
-    // where the canvas sits on the page. Read once here (and on resize) —
-    // asking the browser on every mouse event forces it to re-measure the whole
-    // page each time, which is a classic cause of stutter
-    let canvasLeft = 0;
-    let canvasTop = 0;
+    const host = canvas.parentElement; // the footer: the scene fills it
+    // where the canvas sits in the page. Read on layout changes only — asking
+    // on every mouse event forces a re-measure of the whole page, which is a
+    // classic cause of stutter
+    let docLeft = 0;
+    let docTop = 0;
     // where the strip of grass that reacts to the pointer sits, in this canvas's
-    // pixels (the strip is a CSS box — see .swarm-wake in SwarmCanvas.css — so
-    // measure it, rather than keeping a second copy of its height here)
+    // pixels (the strip is a CSS box — see .swarm-wake in SwarmCanvas.css)
     let wakeLeft = 0;
     let wakeTop = Infinity;
 
@@ -183,24 +200,32 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
     }
 
     function resize() {
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = canvas.parentElement.clientWidth;
-      H = canvas.parentElement.clientHeight;
-      canvas.width = W * DPR;
-      canvas.height = H * DPR;
-      canvas.style.width = W + 'px';
-      canvas.style.height = H + 'px';
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      sizeHighlightCanvas();
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      const width = host.clientWidth;
+      const height = host.clientHeight;
+      if (width !== W || height !== H || dpr !== DPR) {
+        W = width;
+        H = height;
+        DPR = dpr;
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        sizeHighlightCanvas();
+      }
       const rect = canvas.getBoundingClientRect();
-      canvasLeft = rect.left;
-      canvasTop = rect.top;
+      docLeft = rect.left + window.scrollX;
+      docTop = rect.top + window.scrollY;
       const zone = wakeLayerRef.current.getBoundingClientRect();
       wakeLeft = zone.left - rect.left;
       wakeTop = zone.top - rect.top;
     }
-    window.addEventListener('resize', resize);
     resize();
+    // the body too: content above the footer changing height moves it
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
+    resizeObserver.observe(document.body);
 
     // tinted lazily and cached: one set of frames per COLOR (so with the
     // default all-white colors, every mosquito shares a single set)
@@ -378,33 +403,49 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
       wake.stir(x - wakeLeft, y - wakeTop); // (in the strip's own pixels)
     }
     function toLocal(clientX, clientY) {
-      return { x: clientX - canvasLeft, y: clientY - canvasTop };
+      return { x: clientX + window.scrollX - docLeft, y: clientY + window.scrollY - docTop };
     }
-    const handleMouseMove = (e) => {
-      const p = toLocal(e.clientX, e.clientY);
-      onMove(p.x, p.y, !!e.target?.closest?.('[data-swarm-ignore]'));
-    };
+    let pointer = null; // where the mouse last was on screen
+    function point(clientX, clientY, target) {
+      pointer = { x: clientX, y: clientY };
+      const p = toLocal(clientX, clientY);
+      onMove(p.x, p.y, !!target?.closest?.(UI_SELECTOR));
+    }
+    const handleMouseMove = (e) => point(e.clientX, e.clientY, e.target);
     const handleTouchMove = (e) => {
-      if (e.touches[0]) {
-        const p = toLocal(e.touches[0].clientX, e.touches[0].clientY);
-        onMove(p.x, p.y, !!e.touches[0].target?.closest?.('[data-swarm-ignore]'));
-      }
+      const touch = e.touches[0];
+      if (touch) point(touch.clientX, touch.clientY, touch.target);
     };
     const handleMouseLeave = () => {
+      pointer = null;
       cursor.active = false;
       if (overGrass) wake?.release();
       overGrass = false;
     };
+    // scrolling moves the scene under a mouse that's holding still
+    const handleScroll = () => {
+      // the footer is pinned for part of the scroll, so its place in the page
+      // changes as you go
+      const rect = canvas.getBoundingClientRect();
+      docLeft = rect.left + window.scrollX;
+      docTop = rect.top + window.scrollY;
+      if (!pointer || !cursor.active) return;
+      const p = toLocal(pointer.x, pointer.y);
+      cursor.x = p.x;
+      cursor.y = p.y;
+    };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
-    window.addEventListener('mouseleave', handleMouseLeave);
+    host.addEventListener('mousemove', handleMouseMove);
+    host.addEventListener('touchmove', handleTouchMove, { passive: true });
+    host.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     let repelActive = false;
     let repelStartTime = 0;
     let repelRadius = 0;
     const ripples = []; // the thin-line style (RIPPLE_STYLE = 'line'): rings waiting to be drawn
-    // the click ripple: 'soft' = a blurred, bending ring, 'line' = a thin red circle
+    // the click ripple: 'sky' = drawn by SkyNoise.jsx, 'soft' = a blurred ring
+    // (also the stand-in when the sky can't draw it), 'line' = a thin red circle
     const softRipples = RIPPLE_STYLE === 'line' ? null : createRippleLayer(rippleLayerRef.current);
     // the grass reacting as you move through it
     const wake = createGrassWake(wakeLayerRef.current);
@@ -441,13 +482,22 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
       t.fleeUntil = performance.now() + cfg.fleeRecoveryMs;
     }
 
+    // true if the sky took the ripple on
+    function sprayTheSky(x, y, radius) {
+      const box = host.getBoundingClientRect();
+      const detail = { clientX: x + box.left, clientY: y + box.top, radius };
+      return !host.dispatchEvent(new CustomEvent('swarm-spray', { detail, cancelable: true }));
+    }
+
     function triggerRepel(x, y) {
       const cfg = configRef.current;
       repelActive = true;
       repelStartTime = performance.now();
       repelRadius = cfg.repelRadiusStart;
-      if (softRipples) softRipples.spawn(x, y, cfg.repelRadiusStart);
-      else ripples.push({ x, y, start: performance.now() });
+      if (!softRipples) ripples.push({ x, y, start: performance.now() });
+      else if (RIPPLE_STYLE !== 'sky' || !sprayTheSky(x, y, cfg.repelRadiusStart)) {
+        softRipples.spawn(x, y, cfg.repelRadiusStart);
+      }
       for (const b of bugs) {
         const dx = b.x - x, dy = b.y - y;
         const d = Math.hypot(dx, dy) || 0.001;
@@ -470,20 +520,13 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
       }
     }
 
+    // (a tap on a phone arrives here as a click too)
     const handleClick = (e) => {
-      if (e.target.closest('[data-swarm-ignore]')) return;
+      if (e.target.closest(UI_SELECTOR)) return;
       const p = toLocal(e.clientX, e.clientY);
       triggerRepel(p.x, p.y);
     };
-    const handleTouchStart = (e) => {
-      if (e.target.closest('[data-swarm-ignore]')) return;
-      if (e.touches[0]) {
-        const p = toLocal(e.touches[0].clientX, e.touches[0].clientY);
-        triggerRepel(p.x, p.y);
-      }
-    };
-    window.addEventListener('click', handleClick);
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    host.addEventListener('click', handleClick);
 
     let idCounter = 0;
     function makeBug(x, y, state) {
@@ -750,7 +793,11 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
       const side = cursor.x + cfg.captureRadius + m.gap + m.w > W - 8 ? 'left' : 'right';
       if (tip.dataset.side !== side) tip.dataset.side = side;
       const cardTop = cursor.y + m.offsetY;
-      const shift = Math.min(Math.max(cardTop, 8), H - m.h - 8) - cardTop;
+      // keep it inside the part of the footer that's on screen
+      const viewTop = window.scrollY - docTop;
+      const top = Math.max(0, viewTop) + 8;
+      const bottom = Math.min(H, viewTop + window.innerHeight) - m.h - 8;
+      const shift = Math.min(Math.max(cardTop, top), bottom) - cardTop;
       tip.style.transform = `translate(${cursor.x}px, ${cursor.y + shift}px)`;
     }
 
@@ -759,8 +806,6 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
       for (const b of bugs) b.diseases = rollCarriedDiseases('mosquito', regionalRef.current);
       for (const t of ticks) t.diseases = rollCarriedDiseases('tick', regionalRef.current);
     }
-    simRef.current = { rerollDiseases };
-
     function update() {
       const cfg = configRef.current;
       cursorSpeed = Math.hypot(cursor.x - prevCursorX, cursor.y - prevCursorY);
@@ -997,36 +1042,52 @@ export default function SwarmCanvas({ config, location, infoOpen, hour }) {
           ctx.setLineDash([]);
         }
 
-        ctx.beginPath();
-        ctx.arc(cursor.x, cursor.y, 3, 0, Math.PI * 2);
-        ctx.fillStyle = repelActive ? '#ff5a5a' : '#fff';
-        ctx.fill();
+        if (CURSOR_DOT) {
+          ctx.beginPath();
+          ctx.arc(cursor.x, cursor.y, 3, 0, Math.PI * 2);
+          ctx.fillStyle = repelActive ? '#ff5a5a' : '#fff';
+          ctx.fill();
+        }
       }
     }
 
     function loop() {
-      if (!running) return;
       update();
       draw();
       raf = requestAnimationFrame(loop);
     }
-    loop();
+    // run while the footer is on screen, stop completely when it isn't
+    function setActive(on) {
+      if (on && !raf) {
+        lastDrawAt = performance.now();
+        raf = requestAnimationFrame(loop);
+      } else if (!on && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
+    simRef.current = { rerollDiseases, setActive };
+    setActive(activeRef.current);
 
     return () => {
       running = false;
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('click', handleClick);
-      window.removeEventListener('touchstart', handleTouchStart);
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      host.removeEventListener('mousemove', handleMouseMove);
+      host.removeEventListener('touchmove', handleTouchMove);
+      host.removeEventListener('mouseleave', handleMouseLeave);
+      host.removeEventListener('click', handleClick);
       softRipples?.dispose();
       wake?.dispose();
       simRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    simRef.current?.setActive(active);
+  }, [active]);
 
   // location changed: new regional disease mix, re-deal it to existing bugs
   useEffect(() => {

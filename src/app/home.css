@@ -1,0 +1,262 @@
+/* ============================================================
+   HOME PAGE — sizes are the Figma file's at 1728px wide and scale
+   down from there.
+   ============================================================ */
+.home {
+  /* ---------- DESIGN KNOBS ---------- */
+  --section-gap: clamp(112px, 21.3vw, 368px); /* space between sections */
+  --list-width: 309px;                        /* the sticky list's column */
+  --list-top: 96px;                           /* where the list sticks, from the top of the screen */
+  --list-idle: #cacaca;                       /* list items you're not on */
+  --card-gap: 24px;
+  /* ---------- END KNOBS ---------- */
+  padding-bottom: clamp(112px, 20.6vw, 357px);
+}
+
+.media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: #fcfcfc;
+  border: 1px solid var(--frost-border);
+  border-radius: var(--radius-lg);
+}
+.media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  padding-top: clamp(116px, 10.76vw, 186px);
+  text-align: center;
+}
+.hero h1 {
+  margin: 0 0 44px;
+  font-size: clamp(34px, 3.7vw, 64px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.hero h1 sup {
+  font-size: 0.645em;
+  font-weight: 700;
+  line-height: 0;
+}
+.hero__media {
+  aspect-ratio: 1368 / 738;
+  margin-top: 62px;
+}
+
+/* ---------- the problem ---------- */
+.problem {
+  margin-top: clamp(100px, 11.6vw, 201px);
+  scroll-margin-top: 96px;
+}
+.problem__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.problem__head .heading {
+  max-width: 685px;
+}
+.problem__head .chip {
+  margin-bottom: 7px;
+}
+.problem__cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--card-gap);
+  margin: clamp(32px, 3.5vw, 61px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.problem__cards h3 {
+  margin: 21px 0 0;
+  font-size: clamp(20px, 1.39vw, 24px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.problem__cards p {
+  max-width: 439px;
+  margin: 26px 0 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+/* ---------- the 60% line ---------- */
+.stat {
+  margin-top: var(--section-gap);
+  text-align: center;
+}
+.stat .heading {
+  margin-bottom: 37px;
+}
+.stat__line {
+  padding: 0;
+  background: none;
+  border: none;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+.stat__line sup {
+  display: inline-block; /* keeps the underline off the footnote number */
+  font-size: 0.6em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+/* ---------- features + sticky list ---------- */
+.features {
+  margin-top: var(--section-gap);
+}
+.features > .heading {
+  max-width: 685px;
+}
+.features > .heading span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.features__body {
+  display: grid;
+  grid-template-columns: var(--list-width) minmax(0, 1fr);
+  margin-top: clamp(48px, 7.5vw, 129px);
+}
+
+.feature-nav {
+  position: sticky;
+  top: var(--list-top);
+  align-self: start;
+}
+.feature-nav ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature-nav a {
+  position: relative;
+  display: block;
+  height: 32px;
+  color: var(--list-idle);
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+.feature-nav a:hover {
+  color: #777;
+}
+.feature-nav img {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.feature-nav span {
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+.feature-nav a[aria-current] {
+  color: var(--fg);
+}
+.feature-nav a[aria-current] img {
+  opacity: 1;
+}
+.feature-nav a[aria-current] span {
+  transform: translateX(12px);
+}
+
+.feature {
+  scroll-margin-top: var(--list-top);
+}
+.feature + .feature {
+  margin-top: 44px;
+  padding-top: 84px;
+  border-top: 1px solid var(--hairline);
+}
+.feature__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.feature h3 {
+  max-width: 595px;
+  margin: 0;
+  font-size: clamp(20px, 1.39vw, 24px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+.feature h3 u {
+  text-underline-offset: 3px;
+}
+.feature__read {
+  flex: none;
+  margin-bottom: 6px;
+  color: var(--fg-blue);
+  font-family: var(--font-body);
+  font-size: 11px;
+  text-decoration: underline;
+}
+.feature__media {
+  aspect-ratio: 1059 / 538;
+  margin-top: 46px;
+}
+.feature > p {
+  max-width: 439px;
+  margin: 19px 0 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 900px) {
+  .problem__cards {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .features__body {
+    display: block;
+  }
+  /* the list becomes a strip that sticks under the menu */
+  .feature-nav {
+    top: 72px;
+    z-index: 5;
+    margin: 0 calc(var(--gutter) * -1) 32px;
+    padding: 10px var(--gutter) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--bg);
+  }
+  .feature-nav ol {
+    display: flex;
+    gap: 28px;
+    width: max-content;
+  }
+  .feature-nav a span {
+    padding-right: 12px;
+  }
+  .feature {
+    scroll-margin-top: 120px;
+  }
+  .feature__media {
+    aspect-ratio: 4 / 3;
+    margin-top: 24px;
+  }
+}

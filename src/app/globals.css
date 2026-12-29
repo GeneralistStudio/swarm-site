@@ -1,0 +1,192 @@
+/* The small labels use Suisse Int'l Mono. It's a commercial font, so the file
+   is NOT in this repository: this picks up a copy installed on the viewer's
+   computer, and everyone else gets the system's own mono. To ship it, put your
+   licensed web font in public/fonts/ and add  url('/fonts/<file>.woff2')  as the
+   first entry below. */
+@font-face {
+  font-family: 'Swarm Mono';
+  src:
+    local('SuisseIntlMono'),
+    local("Suisse Int'l Mono"),
+    local('SuisseIntlMonoTrial'),
+    local("Suisse Int'l Mono Trial");
+}
+
+:root {
+  /* ---------- DESIGN KNOBS (site-wide) ---------- */
+  --fg: #000000;
+  --fg-blue: #000328;                        /* the small mono labels */
+  --bg: #f7f7f7;
+  --yellow: #edff85;                         /* the site's yellow: buttons, footer, diseased-bug glow, selected city */
+
+  /* ONE LOOK for every box: menu, email box, popup, Data panel, "i" button */
+  --frost-bg: rgba(255, 255, 255, 0.55);     /* the see-through white */
+  --frost-border: rgba(27, 28, 26, 0.1);     /* the outline (picture boxes use it too) */
+  --frost-blur: 16px;                        /* how blurry what's behind gets */
+  --frost-radius: 8px;                       /* corners of small things */
+  --radius-lg: 12px;                         /* corners of big boxes */
+  --hover-tint: rgba(27, 28, 26, 0.06);      /* the darker square behind a button you hover */
+
+  /* the buttons: Explore, See the Research, See Why, Share my location */
+  --button-bg: #e6f977;
+  --button-text: #000328;
+  --button-hover-bg: #d3e75f;                /* a shade darker */
+
+  --gutter: clamp(16px, 10.42vw, 180px);     /* left/right margin */
+  --content-max: 1368px;                     /* widest the content gets */
+  /* ---------- END KNOBS ---------- */
+
+  --panel-bg: rgba(255, 255, 255, 0.6);
+  --panel-bg-solid: #f7f7f5;
+  --hairline: rgba(0, 0, 0, 0.15);
+  --accent: #000000;
+  --accent-contrast: #ffffff;
+  --radius-sm: 5px;
+  --radius-md: 5px;
+
+  --font-display: var(--font-display-face), Georgia, serif;
+  --font-alte: var(--font-alte-face), Helvetica, Arial, sans-serif;
+  --font-body: 'Swarm Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  color-scheme: light;
+  font-synthesis: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable; /* the page doesn't shift sideways when the popup locks scrolling */
+  -webkit-text-size-adjust: 100%;
+}
+/* the page sits in front of the footer and slides up off it */
+body > main {
+  --page-corner: 20px;                               /* DESIGN KNOB: rounded bottom edge */
+  --page-shadow: 0 18px 40px rgba(27, 28, 26, 0.16); /* DESIGN KNOB: its shadow on the footer */
+  position: relative;
+  z-index: 1;
+  min-height: 100vh; /* so a short page still hides the footer at first */
+  background: var(--bg);
+  border-radius: 0 0 var(--page-corner) var(--page-corner);
+  box-shadow: var(--page-shadow);
+}
+
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: var(--font-alte);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* square icon buttons (the ×, the email arrow): the same hover box on all */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--hover-tint);
+  }
+}
+
+/* anything that can't be used says so */
+button:disabled,
+[aria-disabled='true'],
+.no-link {
+  cursor: not-allowed;
+}
+
+/* read out by screen readers, not shown */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* centred content column */
+.wrap {
+  width: 100%;
+  max-width: calc(var(--content-max) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.frost {
+  background: var(--frost-bg);
+  border: 1px solid var(--frost-border);
+  border-radius: var(--frost-radius);
+  -webkit-backdrop-filter: blur(var(--frost-blur));
+  backdrop-filter: blur(var(--frost-blur));
+}
+
+/* the small buttons: Explore, See the Research, See Why */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 10px;
+  background: var(--button-bg);
+  border: none;
+  border-radius: var(--frost-radius);
+  color: var(--button-text);
+  font-family: var(--font-body);
+  font-size: 11px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) {
+  .chip:not([aria-disabled='true']):hover {
+    background: var(--button-hover-bg);
+  }
+}
+
+/* the small mono label above a heading */
+.eyebrow {
+  margin: 0 0 21px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* the big section headings */
+.heading {
+  margin: 0;
+  font-size: clamp(30px, 2.78vw, 48px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+/* panels carried over from the old site are set in capitals, in the mono */
+.ui-mono {
+  font-family: var(--font-body);
+  font-size: 14px;
+  text-transform: uppercase;
+}

@@ -10,7 +10,7 @@ import './BugTooltip.css';
 // positioning in this file. All of the looks are in BugTooltip.css.
 export default function BugTooltip({ summary, ref }) {
   return (
-    <div className="bug-tooltip" ref={ref} aria-hidden="true">
+    <div className="bug-tooltip ui-mono" ref={ref} aria-hidden="true">
       {summary && (
         <div className="bug-tooltip__card">
           <ul className="bug-tooltip__types">

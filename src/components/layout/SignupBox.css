@@ -1,0 +1,71 @@
+/* The email box. The frosted white is --frost-* in src/app/globals.css. */
+.signup {
+  /* ---------- DESIGN KNOBS ---------- */
+  --signup-width: 228px;
+  --signup-bottom: 24px;
+  --signup-inset: 25px; /* how far in from the content's right edge it sits on wide screens */
+  /* ---------- END KNOBS ---------- */
+
+  position: fixed;
+  z-index: 30;
+  right: max(
+    24px,
+    calc((100% - min(var(--content-max), 100% - var(--gutter) * 2)) / 2 + var(--signup-inset))
+  );
+  bottom: calc(var(--signup-bottom) + env(safe-area-inset-bottom));
+  width: var(--signup-width);
+  height: 59px;
+  padding: 8px 5px 0 10px;
+}
+.signup__label {
+  display: block;
+  color: var(--fg-blue);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: normal;
+}
+/* the little yellow dot after "Stay Updated" */
+.signup__label::after {
+  content: '';
+  display: inline-block;
+  width: 7px;  /* DESIGN KNOB */
+  height: 7px; /* DESIGN KNOB */
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
+.signup__row {
+  display: flex;
+  align-items: center;
+  margin-top: 3px;
+}
+.signup input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: 16px; /* under 16px, iPhones zoom in when you tap it */
+  line-height: 1.55;
+  letter-spacing: -0.025em;
+  background: none;
+  border: none;
+  outline: none;
+}
+.signup input::placeholder {
+  color: #b4b4b4;
+}
+.signup:focus-within {
+  border-color: rgba(27, 28, 26, 0.35); /* a little darker while you type */
+}
+.signup button {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 640px) {
+  .signup {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    --signup-bottom: 12px;
+  }
+}
